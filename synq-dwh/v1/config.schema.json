@@ -797,6 +797,10 @@
           "type": "boolean",
           "description": "Read row counts, sizes and last change times from ACCOUNT_USAGE. They lag behind by up to three hours."
         },
+        "fetch_table_lineage": {
+          "type": "boolean",
+          "description": "Read table lineage with SNOWFLAKE.CORE.GET_LINEAGE and upload it. The agent runs one query per\ntable changed since the last read. Needs Snowflake Enterprise Edition."
+        },
         "auth_type": {
           "type": "string",
           "description": "Set to \"externalbrowser\" to use SSO browser-based authentication."
