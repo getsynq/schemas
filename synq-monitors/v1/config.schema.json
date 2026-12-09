@@ -2,6 +2,40 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.synq.io/synq-monitors/v1/config.schema.json",
   "$defs": {
+    "AlertConfig": {
+      "properties": {
+        "severities": {
+          "items": {
+            "type": "string",
+            "enum": [
+              "WARN",
+              "ERROR",
+              "FATAL"
+            ]
+          },
+          "type": "array",
+          "description": "AlertConfig.severities: the failure severities that fire an alert. [] routes no failure alerts."
+        },
+        "notify_upstream": {
+          "type": "boolean",
+          "description": "AlertConfig.notify_upstream."
+        },
+        "ongoing": {
+          "$ref": "#/$defs/Ongoing",
+          "description": "AlertConfig.ongoing: disabled, stream or { schedule: \u003ccron\u003e }."
+        },
+        "allow_sql_test_audit_link": {
+          "type": "boolean",
+          "description": "AlertConfig.allow_sql_test_audit_link."
+        },
+        "is_disabled": {
+          "type": "boolean",
+          "description": "AlertConfig.is_disabled."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
     "AnomalyEngine": {
       "properties": {
         "sensitivity": {
@@ -97,6 +131,107 @@
         }
       ]
     },
+    "Contacts": {
+      "properties": {
+        "slack": {
+          "$ref": "#/$defs/SlackContacts",
+          "description": "Slack channels: a channel, a list of channels, or items { channel, team_name, mentions }. For a channel in the short form, the deploy keeps the stored team_name and mentions."
+        },
+        "ms_teams": {
+          "$ref": "#/$defs/MsTeamsContacts",
+          "description": "Microsoft Teams channels: a channel id, a list of them, or items { channel_id, mentions }."
+        },
+        "email": {
+          "$ref": "#/$defs/StringList",
+          "description": "EmailContact.recipient_emails: one address or a list of them."
+        },
+        "users": {
+          "$ref": "#/$defs/StringList",
+          "description": "UserContact.user_emails: the emails of workspace users, one or a list."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "DataproductRef": {
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "The slug of a data product of this namespace, or the UUID of any data product."
+        },
+        {
+          "properties": {
+            "namespace": {
+              "type": "string",
+              "description": "The namespace of the data product."
+            },
+            "slug": {
+              "type": "string",
+              "description": "The slug of the data product in that namespace."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "namespace",
+            "slug"
+          ]
+        }
+      ]
+    },
+    "Dataproducts": {
+      "additionalProperties": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "UUID of an existing data product, with or without the dataproduct- prefix. Without it, the UUID is derived from the namespace and the slug. Export writes it."
+          },
+          "take_over_from": {
+            "type": "string",
+            "description": "Namespace that stores this data product now. Moves it into this config's namespace and keeps its UUID. Needs id. Use app for a data product that an app user detached from its config."
+          },
+          "title": {
+            "type": "string",
+            "description": "Dataproduct.title."
+          },
+          "description": {
+            "type": "string",
+            "description": "Dataproduct.description. If absent, the deploy keeps the stored value."
+          },
+          "folder": {
+            "type": "string",
+            "description": "Dataproduct.folder. If absent, the deploy keeps the stored value."
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "P1",
+              "P2",
+              "P3"
+            ],
+            "description": "Dataproduct.priority. If absent, the deploy keeps the stored value."
+          },
+          "resolver_ql": {
+            "type": "string",
+            "description": "The assets of the data product as a ResolverQL query: one DataproductDefinition part with a DataproductQuery. Cannot use in_product or in_domain."
+          },
+          "entity_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "description": "Assets pinned one by one: one DataproductDefinition part with an entity_id for each item. Each item takes the forms of entities[].id: a path, a table name or a Coalesce node id."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title"
+        ]
+      },
+      "type": "object",
+      "description": "Data products keyed by slug. The slug gives the UUID, unless the entry has an id."
+    },
     "Defaults": {
       "properties": {
         "severity": {
@@ -121,6 +256,9 @@
         },
         "save_failures": {
           "type": "boolean"
+        },
+        "alert": {
+          "$ref": "#/$defs/AlertConfig"
         }
       },
       "additionalProperties": false,
@@ -266,6 +404,97 @@
       "required": [
         "type"
       ]
+    },
+    "DomainRef": {
+      "anyOf": [
+        {
+          "type": "string",
+          "description": "The slug of a domain of this namespace, or the UUID of any domain."
+        },
+        {
+          "properties": {
+            "namespace": {
+              "type": "string",
+              "description": "The namespace of the domain."
+            },
+            "slug": {
+              "type": "string",
+              "description": "The slug of the domain in that namespace."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "namespace",
+            "slug"
+          ]
+        }
+      ]
+    },
+    "Domains": {
+      "additionalProperties": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "UUID of an existing domain, with or without the domain- prefix. Without it, the UUID is derived from the namespace and the slug. Export writes it."
+          },
+          "take_over_from": {
+            "type": "string",
+            "description": "Namespace that stores this domain now. Moves it into this config's namespace and keeps its UUID. Needs id. Use app for a domain that an app user detached from its config."
+          },
+          "name": {
+            "type": "string",
+            "description": "Domain.name. Unique in the workspace."
+          },
+          "description": {
+            "type": "string",
+            "description": "Domain.description. If absent, the deploy keeps the stored value."
+          },
+          "parent": {
+            "$ref": "#/$defs/DomainRef",
+            "description": "Domain.parent_id: the parent domain. If absent, the domain is top-level."
+          },
+          "resolver_ql": {
+            "type": "string",
+            "description": "Assets of the domain as a ResolverQL query: one DomainDefinition part with a DomainQuery. Can use in_product and in_domain."
+          },
+          "entity_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "description": "Assets pinned one by one: one DomainDefinition part with an entity_id for each item. Each item takes the forms of entities[].id: a path, a table name or a Coalesce node id."
+          },
+          "dataproducts": {
+            "items": {
+              "$ref": "#/$defs/DataproductRef"
+            },
+            "type": "array",
+            "description": "Data products of the domain: one DomainDefinition part with a dataproduct_id for each item."
+          },
+          "domains": {
+            "items": {
+              "$ref": "#/$defs/DomainRef"
+            },
+            "type": "array",
+            "description": "Other domains whose assets this domain includes: one DomainDefinition part with a domain_id for each item. Not the sub-domains, which name this domain as parent."
+          },
+          "members": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "description": "Emails of the users who are members of the domain. A member sees the domain in the app. If absent, the deploy keeps the stored members. If present, the deploy adds and removes members so that the domain has exactly these users; [] removes every member. The default domain of a user stays the choice of the user."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ]
+      },
+      "type": "object",
+      "description": "Domains keyed by slug. The slug gives the UUID, unless the entry has an id."
     },
     "Duration": {
       "type": "string",
@@ -415,6 +644,10 @@
               "type": "string",
               "description": "The monitor's address within its entity and namespace. A UUID is adopted as-is; any other string is a slug the id is derived from, so every other field can be edited without replacing the monitor. Renaming the id, moving the monitor to another entity or changing its type replaces it, discarding the learned baseline, the check entity and its issue history. Without an id the monitor is identified by its content, and editing a field of that content replaces it."
             },
+            "take_over_from": {
+              "type": "string",
+              "description": "Namespace that stores this monitor now, as the deploy names it. The deploy moves the monitor into the namespace of this config and keeps its history. Needs an id that is the UUID of the stored monitor (export writes it). Use default for a monitor of a config without namespace. Remove it after the deploy."
+            },
             "type": {
               "const": "category_distribution"
             },
@@ -479,6 +712,10 @@
             "id": {
               "type": "string",
               "description": "The monitor's address within its entity and namespace. A UUID is adopted as-is; any other string is a slug the id is derived from, so every other field can be edited without replacing the monitor. Renaming the id, moving the monitor to another entity or changing its type replaces it, discarding the learned baseline, the check entity and its issue history. Without an id the monitor is identified by its content, and editing a field of that content replaces it."
+            },
+            "take_over_from": {
+              "type": "string",
+              "description": "Namespace that stores this monitor now, as the deploy names it. The deploy moves the monitor into the namespace of this config and keeps its history. Needs an id that is the UUID of the stored monitor (export writes it). Use default for a monitor of a config without namespace. Remove it after the deploy."
             },
             "type": {
               "const": "custom_numeric"
@@ -600,6 +837,10 @@
             },
             "governance_category": {
               "type": "string"
+            },
+            "take_over_from": {
+              "type": "string",
+              "description": "Namespace that stores this monitor now, as the deploy names it. The deploy moves the monitor into the namespace of this config and keeps its history. Needs an id that is the UUID of the stored monitor (export writes it). Use default for a monitor of a config without namespace. Remove it after the deploy."
             }
           },
           "additionalProperties": false,
@@ -613,6 +854,10 @@
             "id": {
               "type": "string",
               "description": "The monitor's address within its entity and namespace. A UUID is adopted as-is; any other string is a slug the id is derived from, so every other field can be edited without replacing the monitor. Renaming the id, moving the monitor to another entity or changing its type replaces it, discarding the learned baseline, the check entity and its issue history. Without an id the monitor is identified by its content, and editing a field of that content replaces it."
+            },
+            "take_over_from": {
+              "type": "string",
+              "description": "Namespace that stores this monitor now, as the deploy names it. The deploy moves the monitor into the namespace of this config and keeps its history. Needs an id that is the UUID of the stored monitor (export writes it). Use default for a monitor of a config without namespace. Remove it after the deploy."
             },
             "type": {
               "const": "field_stats"
@@ -678,6 +923,10 @@
             "id": {
               "type": "string",
               "description": "The monitor's address within its entity and namespace. A UUID is adopted as-is; any other string is a slug the id is derived from, so every other field can be edited without replacing the monitor. Renaming the id, moving the monitor to another entity or changing its type replaces it, discarding the learned baseline, the check entity and its issue history. Without an id the monitor is identified by its content, and editing a field of that content replaces it."
+            },
+            "take_over_from": {
+              "type": "string",
+              "description": "Namespace that stores this monitor now, as the deploy names it. The deploy moves the monitor into the namespace of this config and keeps its history. Needs an id that is the UUID of the stored monitor (export writes it). Use default for a monitor of a config without namespace. Remove it after the deploy."
             },
             "type": {
               "const": "freshness"
@@ -788,6 +1037,10 @@
               "type": "string",
               "description": "The monitor's address within its entity and namespace. A UUID is adopted as-is; any other string is a slug the id is derived from, so every other field can be edited without replacing the monitor. Renaming the id, moving the monitor to another entity or changing its type replaces it, discarding the learned baseline, the check entity and its issue history. Without an id the monitor is identified by its content, and editing a field of that content replaces it."
             },
+            "take_over_from": {
+              "type": "string",
+              "description": "Namespace that stores this monitor now, as the deploy names it. The deploy moves the monitor into the namespace of this config and keeps its history. Needs an id that is the UUID of the stored monitor (export writes it). Use default for a monitor of a config without namespace. Remove it after the deploy."
+            },
             "type": {
               "const": "volume"
             },
@@ -843,6 +1096,159 @@
       "required": [
         "type"
       ]
+    },
+    "MsTeamsContacts": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "properties": {
+                  "channel_id": {
+                    "type": "string"
+                  },
+                  "mentions": {
+                    "items": {
+                      "$ref": "#/$defs/MsTeamsMention"
+                    },
+                    "type": "array"
+                  }
+                },
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "channel_id"
+                ]
+              }
+            ]
+          },
+          "type": "array"
+        }
+      ]
+    },
+    "MsTeamsMemberMention": {
+      "properties": {
+        "member_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "member_id"
+      ]
+    },
+    "MsTeamsMention": {
+      "properties": {
+        "member": {
+          "$ref": "#/$defs/MsTeamsMemberMention"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "member"
+      ]
+    },
+    "Ongoing": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "disabled",
+            "stream"
+          ]
+        },
+        {
+          "properties": {
+            "schedule": {
+              "type": "string",
+              "description": "Cron schedule of the digest of open issues."
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "schedule"
+          ]
+        }
+      ]
+    },
+    "Owners": {
+      "additionalProperties": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "UUID of an existing owner, with or without the owner- prefix. Without it, the UUID is derived from the namespace and the slug. Export writes it."
+          },
+          "take_over_from": {
+            "type": "string",
+            "description": "Namespace that stores this owner now. Moves it into this config's namespace and keeps its UUID. Needs id. Use app for an owner that an app user detached from its config."
+          },
+          "title": {
+            "type": "string",
+            "description": "Owner.title."
+          },
+          "contacts": {
+            "$ref": "#/$defs/Contacts",
+            "description": "Owner.contacts. If absent, the deploy keeps the stored contacts. Contacts compare as a set."
+          },
+          "alert": {
+            "$ref": "#/$defs/AlertConfig",
+            "description": "Alert settings for every ownership of this owner. An ownership's own alert key wins."
+          },
+          "ownerships": {
+            "$ref": "#/$defs/Ownerships",
+            "description": "The ownerships of this owner, keyed by slug. A deploy deletes each stored ownership of the owner that no config declares."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title"
+        ]
+      },
+      "type": "object",
+      "description": "Owners keyed by slug. The slug gives the UUID, unless the entry has an id."
+    },
+    "Ownerships": {
+      "additionalProperties": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "UUID of an existing ownership. Without it, the UUID is derived from the owner UUID and the slug."
+          },
+          "name": {
+            "type": "string",
+            "description": "OwnershipQuery.name, the asset group name. If absent, the slug is the name. Only with resolver_ql."
+          },
+          "resolver_ql": {
+            "type": "string",
+            "description": "OwnershipSelection.query.resolver_ql. Exactly one of resolver_ql and dataproduct."
+          },
+          "dataproduct": {
+            "$ref": "#/$defs/DataproductRef",
+            "description": "OwnershipSelection.dataproduct_id. Exactly one of resolver_ql and dataproduct."
+          },
+          "alert": {
+            "$ref": "#/$defs/AlertConfig",
+            "description": "Ownership.alert. A key that no level declares keeps the stored value."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "type": "object",
+      "description": "Ownerships keyed by slug."
     },
     "PartitioningInterval": {
       "type": "string",
@@ -996,8 +1402,101 @@
         }
       ]
     },
+    "SlackContacts": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "properties": {
+                  "channel": {
+                    "type": "string"
+                  },
+                  "team_name": {
+                    "type": "string"
+                  },
+                  "mentions": {
+                    "items": {
+                      "$ref": "#/$defs/SlackMention"
+                    },
+                    "type": "array"
+                  }
+                },
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "channel"
+                ]
+              }
+            ]
+          },
+          "type": "array"
+        }
+      ]
+    },
+    "SlackGroupMention": {
+      "properties": {
+        "group_name": {
+          "type": "string"
+        },
+        "slack_id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "slack_id"
+      ]
+    },
+    "SlackMention": {
+      "properties": {
+        "user": {
+          "$ref": "#/$defs/SlackUserMention"
+        },
+        "group": {
+          "$ref": "#/$defs/SlackGroupMention"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "SlackUserMention": {
+      "properties": {
+        "user_name": {
+          "type": "string"
+        },
+        "slack_id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "slack_id"
+      ]
+    },
     "SqlSourceConfig": {
       "type": "string"
+    },
+    "StringList": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      ]
     },
     "StructuredValue": {
       "anyOf": [
@@ -1043,6 +1542,10 @@
               "type": "string",
               "description": "The test's address within its entity and namespace. A UUID is adopted as-is; any other string is a slug the id is derived from, so the columns, the SQL and the evaluators can be edited without replacing the test. Renaming the id, moving the test to another entity or changing its type replaces it, and the check entity, its issues and its error runs are discarded. Without an id the test is identified by its content, and editing a column or the SQL replaces it."
             },
+            "take_over_from": {
+              "type": "string",
+              "description": "Namespace that stores this test now, as the deploy names it. The deploy moves the test into the namespace of this config and keeps its history. Needs an id that is the UUID of the stored test (export writes it). Use default for a test of a config without namespace. Remove it after the deploy. A test of a sql_tests deployment rule cannot have it."
+            },
             "type": {
               "const": "accepted_values"
             },
@@ -1075,6 +1578,10 @@
             "governance_category": {
               "type": "string"
             },
+            "lookback": {
+              "type": "string",
+              "description": "How far back the time placeholders {{ last_executed_at }} and {{ last_passed_at }} may reach, for example 6h or 1d. A placeholder with no earlier run starts this far back, and no placeholder starts earlier. Leave it out for one schedule interval on the first run and a limit of seven intervals, at least 7 days."
+            },
             "select_columns": {
               "items": {
                 "type": "string"
@@ -1102,6 +1609,10 @@
             "id": {
               "type": "string",
               "description": "The test's address within its entity and namespace. A UUID is adopted as-is; any other string is a slug the id is derived from, so the columns, the SQL and the evaluators can be edited without replacing the test. Renaming the id, moving the test to another entity or changing its type replaces it, and the check entity, its issues and its error runs are discarded. Without an id the test is identified by its content, and editing a column or the SQL replaces it."
+            },
+            "take_over_from": {
+              "type": "string",
+              "description": "Namespace that stores this test now, as the deploy names it. The deploy moves the test into the namespace of this config and keeps its history. Needs an id that is the UUID of the stored test (export writes it). Use default for a test of a config without namespace. Remove it after the deploy. A test of a sql_tests deployment rule cannot have it."
             },
             "type": {
               "const": "business_query"
@@ -1135,6 +1646,10 @@
             "governance_category": {
               "type": "string"
             },
+            "lookback": {
+              "type": "string",
+              "description": "How far back the time placeholders {{ last_executed_at }} and {{ last_passed_at }} may reach, for example 6h or 1d. A placeholder with no earlier run starts this far back, and no placeholder starts earlier. Leave it out for one schedule interval on the first run and a limit of seven intervals, at least 7 days."
+            },
             "sql_query": {
               "type": "string"
             },
@@ -1158,6 +1673,10 @@
             "id": {
               "type": "string",
               "description": "The test's address within its entity and namespace. A UUID is adopted as-is; any other string is a slug the id is derived from, so the columns, the SQL and the evaluators can be edited without replacing the test. Renaming the id, moving the test to another entity or changing its type replaces it, and the check entity, its issues and its error runs are discarded. Without an id the test is identified by its content, and editing a column or the SQL replaces it."
+            },
+            "take_over_from": {
+              "type": "string",
+              "description": "Namespace that stores this test now, as the deploy names it. The deploy moves the test into the namespace of this config and keeps its history. Needs an id that is the UUID of the stored test (export writes it). Use default for a test of a config without namespace. Remove it after the deploy. A test of a sql_tests deployment rule cannot have it."
             },
             "type": {
               "const": "business_rule"
@@ -1191,6 +1710,10 @@
             "governance_category": {
               "type": "string"
             },
+            "lookback": {
+              "type": "string",
+              "description": "How far back the time placeholders {{ last_executed_at }} and {{ last_passed_at }} may reach, for example 6h or 1d. A placeholder with no earlier run starts this far back, and no placeholder starts earlier. Leave it out for one schedule interval on the first run and a limit of seven intervals, at least 7 days."
+            },
             "select_columns": {
               "items": {
                 "type": "string"
@@ -1214,6 +1737,10 @@
             "id": {
               "type": "string",
               "description": "The test's address within its entity and namespace. A UUID is adopted as-is; any other string is a slug the id is derived from, so the columns, the SQL and the evaluators can be edited without replacing the test. Renaming the id, moving the test to another entity or changing its type replaces it, and the check entity, its issues and its error runs are discarded. Without an id the test is identified by its content, and editing a column or the SQL replaces it."
+            },
+            "take_over_from": {
+              "type": "string",
+              "description": "Namespace that stores this test now, as the deploy names it. The deploy moves the test into the namespace of this config and keeps its history. Needs an id that is the UUID of the stored test (export writes it). Use default for a test of a config without namespace. Remove it after the deploy. A test of a sql_tests deployment rule cannot have it."
             },
             "type": {
               "const": "empty"
@@ -1247,6 +1774,10 @@
             "governance_category": {
               "type": "string"
             },
+            "lookback": {
+              "type": "string",
+              "description": "How far back the time placeholders {{ last_executed_at }} and {{ last_passed_at }} may reach, for example 6h or 1d. A placeholder with no earlier run starts this far back, and no placeholder starts earlier. Leave it out for one schedule interval on the first run and a limit of seven intervals, at least 7 days."
+            },
             "columns": {
               "items": {
                 "type": "string",
@@ -1274,6 +1805,10 @@
             "id": {
               "type": "string",
               "description": "The test's address within its entity and namespace. A UUID is adopted as-is; any other string is a slug the id is derived from, so the columns, the SQL and the evaluators can be edited without replacing the test. Renaming the id, moving the test to another entity or changing its type replaces it, and the check entity, its issues and its error runs are discarded. Without an id the test is identified by its content, and editing a column or the SQL replaces it."
+            },
+            "take_over_from": {
+              "type": "string",
+              "description": "Namespace that stores this test now, as the deploy names it. The deploy moves the test into the namespace of this config and keeps its history. Needs an id that is the UUID of the stored test (export writes it). Use default for a test of a config without namespace. Remove it after the deploy. A test of a sql_tests deployment rule cannot have it."
             },
             "type": {
               "const": "freshness"
@@ -1307,6 +1842,10 @@
             "governance_category": {
               "type": "string"
             },
+            "lookback": {
+              "type": "string",
+              "description": "How far back the time placeholders {{ last_executed_at }} and {{ last_passed_at }} may reach, for example 6h or 1d. A placeholder with no earlier run starts this far back, and no placeholder starts earlier. Leave it out for one schedule interval on the first run and a limit of seven intervals, at least 7 days."
+            },
             "time_partition_column": {
               "type": "string"
             },
@@ -1332,6 +1871,10 @@
             "id": {
               "type": "string",
               "description": "The test's address within its entity and namespace. A UUID is adopted as-is; any other string is a slug the id is derived from, so the columns, the SQL and the evaluators can be edited without replacing the test. Renaming the id, moving the test to another entity or changing its type replaces it, and the check entity, its issues and its error runs are discarded. Without an id the test is identified by its content, and editing a column or the SQL replaces it."
+            },
+            "take_over_from": {
+              "type": "string",
+              "description": "Namespace that stores this test now, as the deploy names it. The deploy moves the test into the namespace of this config and keeps its history. Needs an id that is the UUID of the stored test (export writes it). Use default for a test of a config without namespace. Remove it after the deploy. A test of a sql_tests deployment rule cannot have it."
             },
             "type": {
               "const": "max_value"
@@ -1365,6 +1908,10 @@
             "governance_category": {
               "type": "string"
             },
+            "lookback": {
+              "type": "string",
+              "description": "How far back the time placeholders {{ last_executed_at }} and {{ last_passed_at }} may reach, for example 6h or 1d. A placeholder with no earlier run starts this far back, and no placeholder starts earlier. Leave it out for one schedule interval on the first run and a limit of seven intervals, at least 7 days."
+            },
             "select_columns": {
               "items": {
                 "type": "string"
@@ -1395,6 +1942,10 @@
             "id": {
               "type": "string",
               "description": "The test's address within its entity and namespace. A UUID is adopted as-is; any other string is a slug the id is derived from, so the columns, the SQL and the evaluators can be edited without replacing the test. Renaming the id, moving the test to another entity or changing its type replaces it, and the check entity, its issues and its error runs are discarded. Without an id the test is identified by its content, and editing a column or the SQL replaces it."
+            },
+            "take_over_from": {
+              "type": "string",
+              "description": "Namespace that stores this test now, as the deploy names it. The deploy moves the test into the namespace of this config and keeps its history. Needs an id that is the UUID of the stored test (export writes it). Use default for a test of a config without namespace. Remove it after the deploy. A test of a sql_tests deployment rule cannot have it."
             },
             "type": {
               "const": "min_max"
@@ -1427,6 +1978,10 @@
             },
             "governance_category": {
               "type": "string"
+            },
+            "lookback": {
+              "type": "string",
+              "description": "How far back the time placeholders {{ last_executed_at }} and {{ last_passed_at }} may reach, for example 6h or 1d. A placeholder with no earlier run starts this far back, and no placeholder starts earlier. Leave it out for one schedule interval on the first run and a limit of seven intervals, at least 7 days."
             },
             "select_columns": {
               "items": {
@@ -1463,6 +2018,10 @@
               "type": "string",
               "description": "The test's address within its entity and namespace. A UUID is adopted as-is; any other string is a slug the id is derived from, so the columns, the SQL and the evaluators can be edited without replacing the test. Renaming the id, moving the test to another entity or changing its type replaces it, and the check entity, its issues and its error runs are discarded. Without an id the test is identified by its content, and editing a column or the SQL replaces it."
             },
+            "take_over_from": {
+              "type": "string",
+              "description": "Namespace that stores this test now, as the deploy names it. The deploy moves the test into the namespace of this config and keeps its history. Needs an id that is the UUID of the stored test (export writes it). Use default for a test of a config without namespace. Remove it after the deploy. A test of a sql_tests deployment rule cannot have it."
+            },
             "type": {
               "const": "min_value"
             },
@@ -1495,6 +2054,10 @@
             "governance_category": {
               "type": "string"
             },
+            "lookback": {
+              "type": "string",
+              "description": "How far back the time placeholders {{ last_executed_at }} and {{ last_passed_at }} may reach, for example 6h or 1d. A placeholder with no earlier run starts this far back, and no placeholder starts earlier. Leave it out for one schedule interval on the first run and a limit of seven intervals, at least 7 days."
+            },
             "select_columns": {
               "items": {
                 "type": "string"
@@ -1525,6 +2088,10 @@
             "id": {
               "type": "string",
               "description": "The test's address within its entity and namespace. A UUID is adopted as-is; any other string is a slug the id is derived from, so the columns, the SQL and the evaluators can be edited without replacing the test. Renaming the id, moving the test to another entity or changing its type replaces it, and the check entity, its issues and its error runs are discarded. Without an id the test is identified by its content, and editing a column or the SQL replaces it."
+            },
+            "take_over_from": {
+              "type": "string",
+              "description": "Namespace that stores this test now, as the deploy names it. The deploy moves the test into the namespace of this config and keeps its history. Needs an id that is the UUID of the stored test (export writes it). Use default for a test of a config without namespace. Remove it after the deploy. A test of a sql_tests deployment rule cannot have it."
             },
             "type": {
               "const": "not_null"
@@ -1558,6 +2125,10 @@
             "governance_category": {
               "type": "string"
             },
+            "lookback": {
+              "type": "string",
+              "description": "How far back the time placeholders {{ last_executed_at }} and {{ last_passed_at }} may reach, for example 6h or 1d. A placeholder with no earlier run starts this far back, and no placeholder starts earlier. Leave it out for one schedule interval on the first run and a limit of seven intervals, at least 7 days."
+            },
             "columns": {
               "items": {
                 "type": "string",
@@ -1585,6 +2156,10 @@
             "id": {
               "type": "string",
               "description": "The test's address within its entity and namespace. A UUID is adopted as-is; any other string is a slug the id is derived from, so the columns, the SQL and the evaluators can be edited without replacing the test. Renaming the id, moving the test to another entity or changing its type replaces it, and the check entity, its issues and its error runs are discarded. Without an id the test is identified by its content, and editing a column or the SQL replaces it."
+            },
+            "take_over_from": {
+              "type": "string",
+              "description": "Namespace that stores this test now, as the deploy names it. The deploy moves the test into the namespace of this config and keeps its history. Needs an id that is the UUID of the stored test (export writes it). Use default for a test of a config without namespace. Remove it after the deploy. A test of a sql_tests deployment rule cannot have it."
             },
             "type": {
               "const": "rejected_values"
@@ -1618,6 +2193,10 @@
             "governance_category": {
               "type": "string"
             },
+            "lookback": {
+              "type": "string",
+              "description": "How far back the time placeholders {{ last_executed_at }} and {{ last_passed_at }} may reach, for example 6h or 1d. A placeholder with no earlier run starts this far back, and no placeholder starts earlier. Leave it out for one schedule interval on the first run and a limit of seven intervals, at least 7 days."
+            },
             "select_columns": {
               "items": {
                 "type": "string"
@@ -1645,6 +2224,10 @@
             "id": {
               "type": "string",
               "description": "The test's address within its entity and namespace. A UUID is adopted as-is; any other string is a slug the id is derived from, so the columns, the SQL and the evaluators can be edited without replacing the test. Renaming the id, moving the test to another entity or changing its type replaces it, and the check entity, its issues and its error runs are discarded. Without an id the test is identified by its content, and editing a column or the SQL replaces it."
+            },
+            "take_over_from": {
+              "type": "string",
+              "description": "Namespace that stores this test now, as the deploy names it. The deploy moves the test into the namespace of this config and keeps its history. Needs an id that is the UUID of the stored test (export writes it). Use default for a test of a config without namespace. Remove it after the deploy. A test of a sql_tests deployment rule cannot have it."
             },
             "type": {
               "const": "relationships"
@@ -1677,6 +2260,10 @@
             },
             "governance_category": {
               "type": "string"
+            },
+            "lookback": {
+              "type": "string",
+              "description": "How far back the time placeholders {{ last_executed_at }} and {{ last_passed_at }} may reach, for example 6h or 1d. A placeholder with no earlier run starts this far back, and no placeholder starts earlier. Leave it out for one schedule interval on the first run and a limit of seven intervals, at least 7 days."
             },
             "time_partition_column": {
               "type": "string"
@@ -1714,6 +2301,10 @@
               "type": "string",
               "description": "The test's address within its entity and namespace. A UUID is adopted as-is; any other string is a slug the id is derived from, so the columns, the SQL and the evaluators can be edited without replacing the test. Renaming the id, moving the test to another entity or changing its type replaces it, and the check entity, its issues and its error runs are discarded. Without an id the test is identified by its content, and editing a column or the SQL replaces it."
             },
+            "take_over_from": {
+              "type": "string",
+              "description": "Namespace that stores this test now, as the deploy names it. The deploy moves the test into the namespace of this config and keeps its history. Needs an id that is the UUID of the stored test (export writes it). Use default for a test of a config without namespace. Remove it after the deploy. A test of a sql_tests deployment rule cannot have it."
+            },
             "type": {
               "const": "relative_time"
             },
@@ -1746,6 +2337,10 @@
             "governance_category": {
               "type": "string"
             },
+            "lookback": {
+              "type": "string",
+              "description": "How far back the time placeholders {{ last_executed_at }} and {{ last_passed_at }} may reach, for example 6h or 1d. A placeholder with no earlier run starts this far back, and no placeholder starts earlier. Leave it out for one schedule interval on the first run and a limit of seven intervals, at least 7 days."
+            },
             "select_columns": {
               "items": {
                 "type": "string"
@@ -1773,6 +2368,10 @@
             "id": {
               "type": "string",
               "description": "The test's address within its entity and namespace. A UUID is adopted as-is; any other string is a slug the id is derived from, so the columns, the SQL and the evaluators can be edited without replacing the test. Renaming the id, moving the test to another entity or changing its type replaces it, and the check entity, its issues and its error runs are discarded. Without an id the test is identified by its content, and editing a column or the SQL replaces it."
+            },
+            "take_over_from": {
+              "type": "string",
+              "description": "Namespace that stores this test now, as the deploy names it. The deploy moves the test into the namespace of this config and keeps its history. Needs an id that is the UUID of the stored test (export writes it). Use default for a test of a config without namespace. Remove it after the deploy. A test of a sql_tests deployment rule cannot have it."
             },
             "type": {
               "const": "unique"
@@ -1805,6 +2404,10 @@
             },
             "governance_category": {
               "type": "string"
+            },
+            "lookback": {
+              "type": "string",
+              "description": "How far back the time placeholders {{ last_executed_at }} and {{ last_passed_at }} may reach, for example 6h or 1d. A placeholder with no earlier run starts this far back, and no placeholder starts earlier. Leave it out for one schedule interval on the first run and a limit of seven intervals, at least 7 days."
             },
             "columns": {
               "items": {
@@ -2085,6 +2688,15 @@
             "$ref": "#/$defs/DeploymentExclusion"
           },
           "type": "array"
+        },
+        "dataproducts": {
+          "$ref": "#/$defs/Dataproducts"
+        },
+        "domains": {
+          "$ref": "#/$defs/Domains"
+        },
+        "owners": {
+          "$ref": "#/$defs/Owners"
         }
       },
       "additionalProperties": false,
