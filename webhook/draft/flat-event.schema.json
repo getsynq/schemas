@@ -571,7 +571,8 @@
       "properties": {
         "cluster": {
           "default": "",
-          "description": "Redshift cluster",
+          "description": "The rule below also refuses an empty value. It is not `required`, because\n `required` stops the other rules and its error does not say what to send.",
+          "title": "Required. Host of the Redshift endpoint, as in the connection, for example\n `my-cluster.abc123.eu-west-1.redshift.amazonaws.com`. A port suffix is\n accepted and ignored. The bare cluster name (`my-cluster`) is not enough,\n because one name can exist in more than one account or region. A response\n returns the host in its normalized form, which is also accepted on input.",
           "type": "string"
         },
         "database": {
