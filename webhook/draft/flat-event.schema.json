@@ -149,9 +149,10 @@
     "synq.entities.v1.DatabricksTableIdentifier": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": true,
+      "description": "A Databricks table or view, named as in Databricks. For example `workspace`\n `adb-1234567890123456.7.azuredatabricks.net`, `catalog` `dev`, `schema`\n `sales` and `table` `orders`. Do not copy the segments of an entity path\n such as `dbr-adb_1234567890123456::cat-dev::sales::orders` into the fields:\n the server adds the `dbr-` and `cat-` prefixes itself, so prefixed values\n name a table that does not exist.",
       "properties": {
         "catalog": {
-          "description": "Databricks catalog",
+          "description": "Databricks catalog, as named in Databricks, for example `dev`.",
           "type": "string"
         },
         "schema": {
@@ -163,7 +164,7 @@
           "type": "string"
         },
         "workspace": {
-          "description": "URL of Databricks workspace",
+          "description": "Host name of the Databricks workspace, for example\n `adb-1234567890123456.7.azuredatabricks.net`. The workspace URL is accepted too, and so is\n the normalized form this API returns in identifiers, such as `adb_1234567890123456`.",
           "type": "string"
         }
       },
@@ -269,6 +270,29 @@
       "title": "Dbt Core Node Identifier",
       "type": "object"
     },
+    "synq.entities.v1.ExternalIdIdentifier": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": true,
+      "description": "The match is exact and case sensitive. If more than one entity declares the\n same id, one of them wins. If no live entity declares it, the id is not\n resolved.",
+      "properties": {
+        "external_id": {
+          "default": "",
+          "description": "The id of the entity in the namespace, exactly as the docs of the\n integration spell it.",
+          "maxLength": 2048,
+          "minLength": 1,
+          "type": "string"
+        },
+        "external_system": {
+          "default": "",
+          "description": "The namespace of the id, for example `cube_view_name`.",
+          "maxLength": 256,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "title": "ExternalIdIdentifier names an entity by what another system calls it: a\n namespace, and the id of the entity in that namespace. An integration declares\n the external ids of its entities. The docs of each integration list its\n namespaces and how an id is spelled.",
+      "type": "object"
+    },
     "synq.entities.v1.FabricTableIdentifier": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": true,
@@ -365,6 +389,10 @@
           "maxLength": 1024,
           "title": "Opaque id of the entity, set on every identifier the API returns. Round-trip\n it verbatim; the format is not part of this contract and may change, and it\n is never constructed by hand.",
           "type": "string"
+        },
+        "external_id": {
+          "$ref": "#/$defs/synq.entities.v1.ExternalIdIdentifier",
+          "description": "What another system calls the entity. Only\n synq.entities.resolve.v1.IdentifierResolveService/BatchResolveIdentifiers\n reads it: resolve it there, and name the entity by the `entity_id` that\n comes back. Every other call refuses it."
         },
         "fabric_table": {
           "$ref": "#/$defs/synq.entities.v1.FabricTableIdentifier",
