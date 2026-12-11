@@ -1329,6 +1329,12 @@
           "$ref": "#/$defs/ComparisonConfig",
           "description": "How column values are compared in row_checksum mode. Overrides the suite's comparison settings."
         },
+        "match_threshold": {
+          "type": "number",
+          "maximum": 100,
+          "minimum": 0,
+          "description": "Lowest match percentage, from 0 to 100 (95 = 95%), that a run accepts. Only used when mode is row_checksum. A run at or above it reports mismatched_within_threshold instead of mismatched."
+        },
         "annotations": {
           "$ref": "#/$defs/Annotations",
           "description": "Annotations attached to this reconciliation case. Merged with suite-level annotations."
