@@ -325,6 +325,10 @@
             "save_failures": {
               "type": "boolean"
             },
+            "lookback": {
+              "type": "string",
+              "description": "How far back the time placeholders {{ last_executed_at }} and {{ last_passed_at }} of every test this rule deploys may reach, for example 6h or 1d. Leave it out for the default lookback of a SQL test."
+            },
             "keep_removed_tests": {
               "type": "boolean"
             },
