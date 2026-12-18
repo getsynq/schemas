@@ -1078,6 +1078,55 @@
       "title": "Column Comparison",
       "type": "object"
     },
+    "synq.agent.recon.v1.ColumnDifference": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": true,
+      "description": "ColumnDifference is one column whose presence or type differs between the\n source and the target query.",
+      "properties": {
+        "kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "COLUMN_DIFFERENCE_KIND_REMOVED_FROM_TARGET",
+                "COLUMN_DIFFERENCE_KIND_ADDED_ON_TARGET",
+                "COLUMN_DIFFERENCE_KIND_TYPE_CHANGED"
+              ],
+              "type": "string"
+            },
+            {
+              "maximum": 3,
+              "minimum": 1,
+              "type": "integer"
+            }
+          ],
+          "default": 0,
+          "description": "What differs.",
+          "title": "Column Difference Kind"
+        },
+        "source_column": {
+          "default": "",
+          "description": "Column name as the source side reports it. Empty for\n COLUMN_DIFFERENCE_KIND_ADDED_ON_TARGET.",
+          "type": "string"
+        },
+        "source_type": {
+          "default": "",
+          "description": "The source column's type as the source warehouse names it. Empty for\n COLUMN_DIFFERENCE_KIND_ADDED_ON_TARGET.",
+          "type": "string"
+        },
+        "target_column": {
+          "default": "",
+          "description": "Column name as the target side reports it. Empty for\n COLUMN_DIFFERENCE_KIND_REMOVED_FROM_TARGET.",
+          "type": "string"
+        },
+        "target_type": {
+          "default": "",
+          "description": "The target column's type as the target warehouse names it. Empty for\n COLUMN_DIFFERENCE_KIND_REMOVED_FROM_TARGET.",
+          "type": "string"
+        }
+      },
+      "title": "Column Difference",
+      "type": "object"
+    },
     "synq.agent.recon.v1.ColumnMapping": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": true,
@@ -1651,6 +1700,124 @@
       "title": "Investigation Query",
       "type": "object"
     },
+    "synq.agent.recon.v1.MatchResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": true,
+      "description": "A row is identified by its key. A key present on both sides with equal\n values is a matched row. A key present on one side only, and a key present\n on both sides with different values, is a mismatched row.",
+      "properties": {
+        "compared_rows": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "pattern": "^-?[0-9]+$",
+              "type": "string"
+            }
+          ],
+          "default": 0,
+          "description": "Number of distinct keys on either side. A key present on both sides\n counts once."
+        },
+        "lower_bound": {
+          "default": false,
+          "description": "True when one or more drifted segments were not compared row by row.\n Each row of such a segment counts as a mismatched row, and its rows on\n both sides count as compared rows. The real match percentage is then at\n least match_percentage.",
+          "type": "boolean"
+        },
+        "match_percentage": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "enum": [
+                "Infinity",
+                "-Infinity",
+                "NaN"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": 0,
+          "description": "matched_rows divided by compared_rows, times 100. 100 when compared_rows\n is 0."
+        },
+        "matched_rows": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "pattern": "^-?[0-9]+$",
+              "type": "string"
+            }
+          ],
+          "default": 0,
+          "description": "Number of keys present on both sides with equal values."
+        },
+        "missing_in_source_rows": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "pattern": "^-?[0-9]+$",
+              "type": "string"
+            }
+          ],
+          "default": 0,
+          "description": "Number of keys present in the target and absent from the source, in the\n segments compared row by row."
+        },
+        "missing_in_target_rows": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "pattern": "^-?[0-9]+$",
+              "type": "string"
+            }
+          ],
+          "default": 0,
+          "description": "Number of keys present in the source and absent from the target, in the\n segments compared row by row."
+        },
+        "modified_rows": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "pattern": "^-?[0-9]+$",
+              "type": "string"
+            }
+          ],
+          "default": 0,
+          "description": "Number of keys present on both sides with different values, in the\n segments compared row by row."
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "enum": [
+                "Infinity",
+                "-Infinity",
+                "NaN"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "The match_threshold of the reconciliation, when set."
+        }
+      },
+      "title": "MatchResult is the share of rows that agree between source and target in\n one run of a reconciliation.",
+      "type": "object"
+    },
     "synq.agent.recon.v1.Measure": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": true,
@@ -2043,6 +2210,10 @@
           ],
           "default": 0,
           "description": "Total number of row mismatches (may exceed row_mismatches length due to sample_limit)."
+        },
+        "row_mismatch_counts": {
+          "$ref": "#/$defs/synq.agent.recon.v1.RowMismatchCounts",
+          "description": "Number of mismatched rows of each type, before sample_limit. Set when the\n segment was compared row by row, also at the count_only reporting level,\n where row_mismatches stays empty."
         },
         "row_mismatches": {
           "description": "Per-row mismatch details (when reporting level allows).",
@@ -2606,6 +2777,20 @@
           },
           "type": "array"
         },
+        "match_threshold": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "pattern": "^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$",
+              "type": "string"
+            }
+          ],
+          "description": "Lowest match percentage, from 0 to 100, that a run accepts. Only used\n when mode is ROW_CHECKSUM. A run whose rows differ, but whose match\n percentage is at or above it, reports MISMATCHED_WITHIN_THRESHOLD instead\n of MISMATCHED. When set, drifted segments are compared row by row also at\n the count_only reporting level, so that the match percentage is exact.\n Row keys are still reported only at the with_keys and detailed levels.\n When not set, any difference reports MISMATCHED."
+        },
         "mode": {
           "anyOf": [
             {
@@ -2708,6 +2893,10 @@
           "description": "Error message if the reconciliation failed due to an infrastructure error.",
           "type": "string"
         },
+        "match_result": {
+          "$ref": "#/$defs/synq.agent.recon.v1.MatchResult",
+          "description": "Share of rows that agree between source and target. Set for a\n ROW_CHECKSUM reconciliation whose quick check matched, or whose drill\n covered the whole dataset. Not set when the run failed, when the drill\n did not run, or when it resumed from the segments of an earlier run."
+        },
         "normalization": {
           "$ref": "#/$defs/synq.agent.recon.v1.Normalization",
           "description": "Column normalization expressions applied after cross-DB type alignment."
@@ -2730,6 +2919,13 @@
         "reconciliation": {
           "$ref": "#/$defs/synq.agent.recon.v1.Reconciliation",
           "description": "The reconciliation configuration as executed."
+        },
+        "schema_differences": {
+          "description": "Columns whose presence or type differs between the source and the target\n query, as their query shapes report them: removed from target and type\n changed in source column order, then added on target in target column\n order. Empty when the two shapes agree or when a shape could not be read.\n A difference does not change the outcome of the reconciliation.",
+          "items": {
+            "$ref": "#/$defs/synq.agent.recon.v1.ColumnDifference"
+          },
+          "type": "array"
         },
         "source": {
           "$ref": "#/$defs/synq.agent.recon.v1.DatasetInfo",
@@ -2776,6 +2972,10 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "window_result": {
+          "$ref": "#/$defs/synq.agent.recon.v1.WindowResult",
+          "description": "Time range the reconciliation's window resolved to on this run. Unset\n without a window, or for a window whose lookback is not positive.\n Together with cutoff_result it tells which slice of data the run compared."
         }
       },
       "required": [
@@ -3019,6 +3219,54 @@
         }
       },
       "title": "Row Mismatch Audit",
+      "type": "object"
+    },
+    "synq.agent.recon.v1.RowMismatchCounts": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": true,
+      "description": "RowMismatchCounts counts the mismatched rows of one segment by type.",
+      "properties": {
+        "missing_in_source": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "pattern": "^-?[0-9]+$",
+              "type": "string"
+            }
+          ],
+          "default": 0,
+          "description": "Rows present in the target and absent from the source."
+        },
+        "missing_in_target": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "pattern": "^-?[0-9]+$",
+              "type": "string"
+            }
+          ],
+          "default": 0,
+          "description": "Rows present in the source and absent from the target."
+        },
+        "modified": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "pattern": "^-?[0-9]+$",
+              "type": "string"
+            }
+          ],
+          "default": 0,
+          "description": "Rows present on both sides with different values."
+        }
+      },
+      "title": "Row Mismatch Counts",
       "type": "object"
     },
     "synq.agent.recon.v1.RowMismatchDetail": {
@@ -3579,6 +3827,65 @@
         "lookback"
       ],
       "title": "Window Config",
+      "type": "object"
+    },
+    "synq.agent.recon.v1.WindowResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": true,
+      "description": "WindowResult captures the runtime resolution of a reconciliation's window.\n The configuration (column, lookback, strategy) is copied from the\n reconciliation so the audit holds what the run used, also after the suite\n changes.",
+      "properties": {
+        "column": {
+          "default": "",
+          "description": "Column the window filters on. Empty when the window has no column and\n only the {{window_start}} and {{window_end}} variables restrict the queries.",
+          "type": "string"
+        },
+        "end": {
+          "$ref": "#/$defs/google.protobuf.Timestamp",
+          "description": "End of the window. For a sliding window it is the run's reference time\n and does not limit the rows. For a fixed window it is the last period\n boundary, and rows at or after it are left out.\n The value {{window_end}} resolved to, unless a suite variable of that\n name overrides it."
+        },
+        "lookback": {
+          "$ref": "#/$defs/google.protobuf.Duration",
+          "description": "Lookback the window used."
+        },
+        "source_where": {
+          "default": "",
+          "description": "Predicate the window added to the source. Empty when the source was not\n filtered on the column: it is a query, or its WHERE already references the\n window variables.",
+          "type": "string"
+        },
+        "start": {
+          "$ref": "#/$defs/google.protobuf.Timestamp",
+          "description": "First instant the window covers, inclusive.\n The value {{window_start}} resolved to."
+        },
+        "strategy": {
+          "anyOf": [
+            {
+              "pattern": "^WINDOW_STRATEGY_UNSPECIFIED$",
+              "type": "string"
+            },
+            {
+              "enum": [
+                "WINDOW_STRATEGY_SLIDING",
+                "WINDOW_STRATEGY_FIXED"
+              ],
+              "type": "string"
+            },
+            {
+              "maximum": 2147483647,
+              "minimum": -2147483648,
+              "type": "integer"
+            }
+          ],
+          "default": 0,
+          "description": "Strategy the window used: sliding or fixed, never unspecified.",
+          "title": "Window Strategy"
+        },
+        "target_where": {
+          "default": "",
+          "description": "Predicate the window added to the target. Empty on the same conditions\n as source_where.",
+          "type": "string"
+        }
+      },
+      "title": "Window Result",
       "type": "object"
     },
     "synq.entities.v1.Annotation": {
